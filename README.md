@@ -1,21 +1,27 @@
-# React + TypeScript + Vite
-src/
-├── app/                      # Cấu hình lõi của ứng dụng
-│   ├── providers/            # QueryClientProvider, Antd ConfigProvider, AuthProvider
-│   ├── router/               # Cấu hình Route, PrivateRoute, PermissionGuard
-│   └── App.tsx
-├── shared/                   # TẤT CẢ NHỮNG GÌ DÙNG CHUNG (Xây dựng giai đoạn 1)
-│   ├── api/                  # Axios instance, interceptors, hàm downloadFile (blob)
-│   ├── components/           # UI tái sử dụng: AppTable, FormInput, PageContainer, PermissionWrapper
-│   ├── constants/            # Enum, API endpoints, mã quyền (PERMISSIONS)
-│   ├── hooks/                # Custom hooks dùng chung: useDebounce, useExportReport, usePermission
-│   ├── layouts/              # MainLayout (Sidebar + Header + Breadcrumb), AuthLayout
-│   ├── stores/               # Zustand stores (useAuthStore, useAppStore)
-│   ├── types/                # TypeScript interfaces dùng chung (ApiResponse, PaginationParams, PagedResult)
-│   └── utils/                # Format tiền tệ (VND), ngày tháng (dayjs), xử lý chuỗi
-├── features/                 # CÁC MODULE NGHIỆP VỤ (Xây dựng giai đoạn 2)
-│   ├── auth/                 # Đăng nhập, đổi mật khẩu, quên mật khẩu
-│   ├── users/                # Quản lý nhân sự, phân quyền
-│   ├── inventory/            # Ví dụ: Quản lý kho (components, api, schemas, types, pages)
-│   └── reports/              # Module báo cáo tổng hợp
-└── main.tsx
+# PizzaERP — Next.js + TypeScript
+
+Ứng dụng nằm trong `apps/web`, sử dụng Next.js App Router, Ant Design, Tailwind CSS, React Query và Zustand.
+
+## Chạy dự án
+
+Chạy từ thư mục gốc:
+
+`npm install`
+
+`npm run dev` — mở http://localhost:3000.
+
+`npm run build` rồi `npm start` để chạy production.
+
+Kiểm tra mã nguồn: `npm run lint` và `npm run typecheck`.
+
+Biến môi trường nằm trong `apps/web/.env`; xem mẫu `apps/web/.env.example`. Dùng tiền tố `NEXT_PUBLIC_` cho cấu hình client và khởi động lại khi thay đổi. Frontend gọi /api qua proxy Next.js. Đặt API_BASE_URL=http://localhost:5383/api trong apps/web/.env để chọn backend; proxy vẫn hỗ trợ NEXT_PUBLIC_API_BASE_URL cũ. Xem [quản lý sản phẩm admin](docs/admin-products.md).
+
+## Cấu trúc source trong apps/web/src
+
+- `app`: routes và layouts cho login, dashboard, products, reports và trang 404.
+- `apis`: API theo domain; `services`: Axios dùng chung.
+- `components`: giao diện theo màn hình; `layouts`: khung trang, sidebar và header.
+- `contexts`: providers; `lib`: cấu hình môi trường và QueryClient.
+- `constants`, `hooks`, `stores`, `types`, `styles`: mã dùng chung theo trách nhiệm.
+
+Route group `(protected)` dùng MainLayout. Đăng nhập hiện dùng development-token và chưa xác thực với backend.
