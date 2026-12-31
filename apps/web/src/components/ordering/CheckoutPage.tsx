@@ -10,6 +10,7 @@ import { checkoutStores,quoteOrder,placeOrder,abandonOrderAttempt,cancelOrder,co
 import { orderLabels,money,fulfillmentLabels } from '@/constants/checkout.constant';
 import { useOrderStatus } from '@/hooks/use-order-status';
 import { CashPaymentCard } from './CashPaymentCard';
+import { customers,myCustomer } from '@/apis/customers.api';
 type CartLine={variantId:number;name:string;quantity:number};
 type Pending={key:string;input:PlaceOrder};
 export function CheckoutPage(){
@@ -17,12 +18,15 @@ export function CheckoutPage(){
  const session=useAuthStore(s=>s.session);const tenant=session?.tenant?.id;const user=session?.user.id;
  const rawId=params.get('order');const id=rawId&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(rawId)?rawId:null;const scope=[tenant,user];const storage=`pizza:pending-checkout:${tenant}:${user}`;
  const [store,setStore]=useState<string>();const [product,setProduct]=useState<number>();const [variant,setVariant]=useState<number>();
+ const [customerId,setCustomerId]=useState<string>();
  const [quantity,setQuantity]=useState(1);const [fulfillment,setFulfillment]=useState('carryout');
  const [recipientName,setRecipientName]=useState('');const [phone,setPhone]=useState('');const [address,setAddress]=useState('');
  const [cart,setCart]=useState<CartLine[]>([]);const [quote,setQuote]=useState<CatalogQuote|null>(null);
  const [uncertain,setUncertain]=useState(false);const [lookup,setLookup]=useState('');
  const attempt=useRef<Pending|null>(null);
  const stores=useQuery({queryKey:['checkout-stores',...scope],queryFn:checkoutStores,enabled:!!tenant});
+ const customerList=useInfiniteQuery({queryKey:['checkout-customers',...scope],initialPageParam:1,queryFn:({pageParam})=>customers(pageParam),getNextPageParam:(last,pages)=>last.length===50?pages.length+1:undefined,enabled:!!tenant&&!!session?.permissions.includes('customer.read')});
+ const ownCustomer=useQuery({queryKey:['checkout-own-customer',...scope],queryFn:myCustomer,enabled:!!tenant&&!session?.permissions.includes('customer.read')&&!!session?.permissions.includes('customer.self')});
  const products=useInfiniteQuery({queryKey:['checkout-products',...scope],initialPageParam:1,queryFn:({pageParam})=>getProductsOffset({category:'ALL',page:pageParam,pageSize:100}),getNextPageParam:last=>last.page<last.totalPages?last.page+1:undefined,enabled:!!tenant});
  const detail=useQuery({queryKey:['checkout-product',...scope,product],queryFn:()=>getProduct(product!),enabled:!!product&&!!tenant});
  const order=useOrderStatus(tenant,user,id);
@@ -45,7 +49,7 @@ export function CheckoutPage(){
   try{
    if(!attempt.current&&sessionStorage.getItem(storage)){setUncertain(true);void message.warning('Có yêu cầu cũ chưa xác định kết quả. Hãy khôi phục hoặc đóng yêu cầu đó trước.');return;}
    if(fulfillment==='delivery'&&(!recipientName.trim()||!address.trim()||!/^[-+0-9 ()]{7,20}$/.test(phone.trim()))){void message.warning('Nhập đầy đủ người nhận, số điện thoại và địa chỉ giao hàng.');return;}
-   const input:PlaceOrder={quoteId:quote.id,storeId:store,fulfillment,paymentMethod:'cod',...(fulfillment==='delivery'?{delivery:{recipientName:recipientName.trim(),phone:phone.trim(),address:address.trim()}}:{})};
+   const input:PlaceOrder={quoteId:quote.id,storeId:store,fulfillment,paymentMethod:'cod',...(customerId?{customerId}:{}),...(fulfillment==='delivery'?{delivery:{recipientName:recipientName.trim(),phone:phone.trim(),address:address.trim()}}:{})};
    if(!attempt.current)attempt.current={key:crypto.randomUUID(),input};
    sessionStorage.setItem(storage,JSON.stringify({key:attempt.current.key}));placing.mutate(attempt.current);
   }catch{attempt.current=null;void message.error('Trình duyệt chưa lưu được yêu cầu. Chưa gửi đơn để tránh tạo trùng khi tải lại.');}
@@ -79,6 +83,7 @@ export function CheckoutPage(){
    <Tag color={order.data?.state==='Completed'?'green':'blue'}>{order.data?.state==='AwaitingPayment'&&!order.data.cashOnDelivery?'Chờ thanh toán · đơn cũ':orderLabels[order.data?.state??'']??'Đang tải trạng thái'}</Tag>
    {order.data&&<Typography.Text>{money(order.data.total)} · {order.data.cashOnDelivery?'Thanh toán tiền mặt khi nhận hàng':'Đơn thanh toán trực tuyến đã tạo trước đây'}</Typography.Text>}
    {order.data?.fulfillment&&<Tag>{fulfillmentLabels[order.data.fulfillment]??order.data.fulfillment}</Tag>}
+   {order.data?.customerId&&<Typography.Text copyable>Mã khách: {order.data.customerId}</Typography.Text>}
    {order.data&&!order.data.cashOnDelivery&&<Alert type="warning" title="Thanh toán trực tuyến đang tạm hoãn. Liên hệ nhân viên để đối chiếu đơn cũ; không đặt lại hoặc tự đổi sang COD."/>}
    {order.data?.delivery&&<Typography.Paragraph>{order.data.delivery.recipientName} · {order.data.delivery.phone}<br/>{order.data.delivery.address}</Typography.Paragraph>}
    {order.data?.state==='ManualReview'&&<Alert type="warning" title="Đơn cần nhân viên kiểm tra. Không đặt lại đơn hoặc ghi nhận tiền khi chưa đối chiếu."/>}
@@ -87,12 +92,12 @@ export function CheckoutPage(){
    {order.data&&['Reserving','AcceptingKitchen','AwaitingPayment','Committing'].includes(order.data.state)&&<Button danger loading={cancelling.isPending} onClick={()=>Modal.confirm({title:'Yêu cầu hủy đơn này?',content:'Trạng thái sẽ được cập nhật sau khi các tài nguyên được xử lý.',onOk:()=>cancelling.mutateAsync()})}>Yêu cầu hủy</Button>}
   </Space></Card>
   {order.data?.cashOnDelivery&&<CashPaymentCard key={id} orderId={id}/>}
-  <Button onClick={()=>{setQuote(null);setCart([]);setRecipientName('');setPhone('');setAddress('');router.replace('/checkout');}}>Đơn mới</Button>
+  <Button onClick={()=>{setQuote(null);setCart([]);setCustomerId(undefined);setRecipientName('');setPhone('');setAddress('');router.replace('/checkout');}}>Đơn mới</Button>
  </Space>;
  return <Space orientation="vertical" style={{width:'100%'}}>
   <Typography.Title level={3}>Đặt đơn COD</Typography.Title>
   <Alert type="info" title="Thanh toán tiền mặt khi nhận hàng. Đơn chỉ được xác nhận khi đã đủ nguyên liệu và bếp tiếp nhận."/>
-  {[stores.error,products.error,detail.error].filter(Boolean).map((e,i)=><Alert key={i} type="error" title={apiError(e)}/>)}
+  {[stores.error,products.error,detail.error,customerList.error,ownCustomer.error].filter(Boolean).map((e,i)=><Alert key={i} type="error" title={apiError(e)}/>)}
   {uncertain&&<Alert type="warning" title="Yêu cầu cũ chưa xác định kết quả. Dùng nút khôi phục để thử lại cùng yêu cầu."/>}
   <Card title="Chọn món"><Space wrap>
    <Select style={{minWidth:220}} placeholder="Chi nhánh" value={store} disabled={busy} loading={stores.isLoading} options={stores.data?.filter(s=>s.isOpen).map(s=>({value:s.id,label:s.definition.name}))} onChange={value=>{setStore(value);setQuote(null);}}/>
@@ -102,6 +107,7 @@ export function CheckoutPage(){
    <InputNumber min={1} max={100} value={quantity} onChange={value=>setQuantity(value??1)} disabled={busy}/>
    <Button onClick={()=>products.fetchNextPage()} loading={products.isFetchingNextPage} disabled={!products.hasNextPage||busy}>Tải thêm sản phẩm</Button><Button onClick={add} disabled={!variant||busy}>Thêm món</Button>
   </Space></Card>
+  {(session.permissions.includes('customer.read')||session.permissions.includes('customer.self'))&&<Card title="Khách hàng (không bắt buộc)"><Space wrap><Select aria-label="Khách hàng" style={{minWidth:250}} allowClear showSearch optionFilterProp="label" placeholder="Khách vãng lai · không cộng điểm" value={customerId} disabled={busy} loading={customerList.isLoading||ownCustomer.isLoading} options={(customerList.data?.pages.flat()??(ownCustomer.data?[ownCustomer.data]:[])).map(c=>({value:c.id,label:c.name}))} onChange={value=>{setCustomerId(value);setQuote(null);}}/>{session.permissions.includes('customer.read')&&<Button disabled={!customerList.hasNextPage||busy} loading={customerList.isFetchingNextPage} onClick={()=>customerList.fetchNextPage()}>Tải thêm khách hàng</Button>}<Typography.Text>Không tự lấy nhân viên đang đăng nhập làm khách hàng.</Typography.Text></Space></Card>}
   {fulfillment==='delivery'&&<Card title="Thông tin giao hàng"><Space orientation="vertical" style={{width:'100%'}}><Input value={recipientName} onChange={e=>setRecipientName(e.target.value)} maxLength={100} disabled={busy} placeholder="Người nhận"/><Input value={phone} onChange={e=>setPhone(e.target.value)} maxLength={20} disabled={busy} placeholder="Số điện thoại"/><Input.TextArea value={address} onChange={e=>setAddress(e.target.value)} maxLength={500} disabled={busy} placeholder="Địa chỉ giao hàng"/></Space></Card>}
   <Table rowKey="variantId" dataSource={cart} pagination={false} columns={[{title:'Món',dataIndex:'name'},{title:'Số lượng',dataIndex:'quantity'},{title:'',render:(_,row:CartLine)=><Button danger disabled={busy} onClick={()=>{setCart(cart.filter(v=>v.variantId!==row.variantId));setQuote(null);}}>Xóa</Button>}]}/>
   <Space><Button loading={quoting.isPending} disabled={!cart.length||!store||busy} onClick={()=>quoting.mutate()}>Lấy báo giá</Button><Button loading={placing.isPending} disabled={abandoning.isPending} onClick={recover}>Khôi phục yêu cầu đang chờ</Button><Button danger disabled={placing.isPending} loading={abandoning.isPending} onClick={abandon}>Đóng yêu cầu cũ</Button></Space>

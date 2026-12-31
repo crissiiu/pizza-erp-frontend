@@ -92,7 +92,7 @@ export async function startLogin(request: Request) {
     const id = random();
     const transaction: Transaction = { host: new URL(tenant.origin).host, verifier: oidc.randomPKCECodeVerifier(), state: oidc.randomState(), nonce: oidc.randomNonce() };
     await (await redis()).set(`pizza:oidc:${id}`, JSON.stringify(transaction), { EX: 300 });
-    const url = oidc.buildAuthorizationUrl(cfg, { redirect_uri: tenant.origin + '/api/bff/callback', scope: 'openid profile email offline_access catalog identity store inventory ordering payment kitchen',
+    const url = oidc.buildAuthorizationUrl(cfg, { redirect_uri: tenant.origin + '/api/bff/callback', scope: 'openid profile email offline_access catalog identity store inventory ordering payment kitchen customer',
         code_challenge: await oidc.calculatePKCECodeChallenge(transaction.verifier), code_challenge_method: 'S256', state: transaction.state, nonce: transaction.nonce, tenant: tenant.tenant });
     return new Response(null, { status: 302, headers: { location: url.href, 'cache-control': 'no-store', 'set-cookie': setCookie(transactionCookie(), id, 300) } });
 }
