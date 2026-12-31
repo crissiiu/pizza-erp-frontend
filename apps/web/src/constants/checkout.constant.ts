@@ -6,3 +6,6 @@ orderLabels.OutForDelivery='Đã giao cho người vận chuyển · chờ xác 
 cashLabels.ReadyToCollect='Đã bàn giao/khách nhận · chờ ghi nhận tiền mặt';
 export const money=(amount:number)=>new Intl.NumberFormat('vi-VN',{style:'currency',currency:'VND'}).format(amount);
 export const fulfillmentLabels:Record<string,string>={carryout:'Mang đi',dinein:'Ăn tại chỗ',delivery:'Giao hàng'};
+
+orderLabels.ReservingPromotion='Đang giữ lượt voucher';
+orderLabels.ConfirmingPromotion='Đang xác nhận voucher sau khi chốt kho';
