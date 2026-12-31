@@ -1,0 +1,9 @@
+"use client";
+import { useState } from 'react';
+import { Button, Card, Input, Space, Table } from 'antd';
+import type { Audit } from '@/apis/saas.api';
+import { Page, ErrorBox, useResource } from './shared';
+export function AuditPage() { const [tenant, setTenant] = useState(''); const [filter, setFilter] = useState(''); const [cursors, setCursors] = useState<number[]>([]); const before = cursors.at(-1); const query = new URLSearchParams(); if (filter)
+    query.set('tenantId', filter); if (before)
+    query.set('before', String(before)); const audit = useResource<Audit[]>('/platform/audit?' + query); return <Page title="Nhật ký hoạt động"><Card><Space wrap className="mb-4"><Input placeholder="Tenant ID (tùy chọn)" value={tenant} onChange={e => setTenant(e.target.value)}/><Button onClick={() => { setFilter(tenant.trim()); setCursors([]); }}>Lọc</Button><Button onClick={() => void audit.refetch()}>Làm mới</Button></Space><ErrorBox error={audit.error}/><Table<Audit> rowKey="id" loading={audit.isFetching} dataSource={audit.data} pagination={false} scroll={{ x: 1000 }} expandable={{ expandedRowRender: row => <pre className="whitespace-pre-wrap break-all">{row.detail}</pre> }} columns={[{ title: 'ID', dataIndex: 'id' }, { title: 'Tenant', dataIndex: 'tenantId' }, { title: 'Người thực hiện', dataIndex: 'actor' }, { title: 'Hoạt động', dataIndex: 'action' }, { title: 'Thời điểm', dataIndex: 'createdAt', render: v => v ? new Date(v).toLocaleString('vi-VN') : '—' }]}/><Space className="mt-4"><Button disabled={!cursors.length || audit.isFetching} onClick={() => setCursors(c => c.slice(0, -1))}>Trang trước</Button><Button disabled={audit.isFetching || audit.data?.length !== 100} onClick={() => { const last = audit.data?.at(-1); if (last)
+    setCursors(c => [...c, last.id]); }}>Trang tiếp</Button></Space></Card></Page>; }

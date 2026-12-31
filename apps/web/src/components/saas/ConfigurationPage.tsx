@@ -1,0 +1,5 @@
+"use client";
+import { Card, Descriptions, Tag } from 'antd';
+import type { Configuration } from '@/apis/saas.api';
+import { Page, ErrorBox, useResource } from './shared';
+export function ConfigurationPage() { const config = useResource<Configuration>('/tenant/configuration'); const c = config.data; return <Page title="Cấu hình không gian"><ErrorBox error={config.error}/><Card loading={config.isLoading}><Descriptions column={1} items={[{ key: 'name', label: 'Tenant', children: c?.name }, { key: 'slug', label: 'Slug', children: c?.slug }, { key: 'version', label: 'Phiên bản', children: c?.version }, { key: 'title', label: 'Tiêu đề', children: c?.theme.title }, { key: 'color', label: 'Màu chủ đạo', children: <Tag color={c?.theme.primaryColor}>{c?.theme.primaryColor ?? 'Mặc định'}</Tag> }, { key: 'logo', label: 'Logo', children: c?.theme.logoUrl ?? 'Mặc định' }, { key: 'rule', label: 'Tác vụ mẫu viết hoa', children: c?.rules.sampleUppercase ? 'Có' : 'Không' }, { key: 'features', label: 'Module', children: c?.features.join(', ') }]}/></Card></Page>; }

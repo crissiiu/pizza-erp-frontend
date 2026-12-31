@@ -36,9 +36,9 @@ export interface CategoryNode {
 }
 interface ApiResponse<T> { data: T; notification: { message: string } }
 
-export async function getProductsOffset(query: { category: ProductCategory; page: number; pageSize: number }) {
+export async function getProductsOffset(query: { category: ProductCategory; page: number; pageSize: number; categoryId?: number }) {
   const response = await httpClient.get<ApiResponse<OffsetPage<ProductListItem>>>("/catalog/products/offset", {
-    params: { ...query, category: query.category === "ALL" ? undefined : query.category },
+    params: { ...query, category: query.categoryId || query.category === "ALL" ? undefined : query.category },
   });
   return response.data.data;
 }

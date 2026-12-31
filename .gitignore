@@ -1,6 +1,7 @@
 .env
 docs/*
 
+
 # Logs
 logs
 *.log
@@ -32,3 +33,8 @@ out/
 *.tsbuildinfo
 .env*
 !.env.example
+
+# Private artifacts stay local.
+**/tests/**
+**/docs/**
+**/AGENTS.md
