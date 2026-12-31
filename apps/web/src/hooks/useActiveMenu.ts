@@ -8,5 +8,5 @@ export function useActiveMenu() {
 
   if (pathname.startsWith(ROUTES.products)) return [ROUTES.products];
   if (pathname.startsWith(ROUTES.reports)) return [ROUTES.reports];
-  return [ROUTES.dashboard];
+  return [pathname];
 }
