@@ -3,8 +3,8 @@ import { httpClient } from '@/services/http-client';
 export interface CheckoutStore { id:string; storeNumber:number; isOpen:boolean; definition:{name:string;code:string;capabilities:string[]} }
 export interface CatalogQuote { id:string; expiresAt:string; total:number; currency:string; lines:{variantId:number;productName:string;quantity:number;unitPrice:number}[] }
 export interface DeliveryContact {recipientName:string;phone:string;address:string}
-export interface PlaceOrder { quoteId:string;storeId:string;fulfillment:string;paymentMethod:'cod';delivery?:DeliveryContact }
-export interface OrderStatus { id:string;storeId:string;state:string;version:number;deadline:string;total:number;currency:string;cashOnDelivery:boolean;fulfillment:string|null;delivery:DeliveryContact|null }
+export interface PlaceOrder { quoteId:string;storeId:string;fulfillment:string;paymentMethod:'cod';delivery?:DeliveryContact;customerId?:string }
+export interface OrderStatus { id:string;storeId:string;state:string;version:number;deadline:string;total:number;currency:string;cashOnDelivery:boolean;fulfillment:string|null;delivery:DeliveryContact|null;customerId:string|null }
 export interface CodStatus { orderId:string;storeId:string;status:string;version:number;amount:number;currency:string;receiptId:string|null;refundReceiptId:string|null }
 export interface KitchenTicket { orderId:string;storeId:string;state:string;version:number;expiresAt:string;fulfillment:string|null;lines:{variantId:number;name?:string;quantity:number}[] }
 export interface KitchenCapacity { storeId:string;storeNumber:number;capacity:number;version:number;isOpen:boolean }

@@ -6,6 +6,7 @@ export function getMenuItems(session: Session | null): MenuProps['items'] {
     if (session?.isPlatformAdmin && !session.mfaEnrollmentRequired)
         items.push({ key: '/platform/tenants', label: 'Quản lý tenant' }, { key: '/platform/audit', label: 'Nhật ký hoạt động' });
     if (session?.tenant) {
+        if(session.permissions.some(p=>['customer.read','customer.self'].includes(p)))items.push({key:'/customers',label:'Khách hàng & điểm'});
         if(session.features.includes('catalog')&&session.permissions.includes('ordering.checkout'))items.push({key:'/checkout',label:'Đặt đơn COD'});
         if(session.permissions.includes('kitchen.read'))items.push({key:'/kitchen',label:'Bếp'});
         if(session.permissions.includes('payment.cod.read'))items.push({key:'/cash-receipts',label:'Phiếu tiền mặt COD'});
